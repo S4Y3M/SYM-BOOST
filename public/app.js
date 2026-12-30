@@ -80,28 +80,62 @@ $("#loginForm").addEventListener("submit", async event => {
 $("#logout").addEventListener("click", async () => { await api("/api/logout", { method:"POST" }); boot(); });
 $$("[data-page]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
 $$("[data-go]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.go)));
+function platformFolder(service) {
+  const source = (String(service.category || "") + " " + String(service.name || "")).toLowerCase();
+  if (/instagram|\binsta\b/.test(source)) return "Instagram";
+  if (/facebook|\bfb\b/.test(source)) return "Facebook";
+  if (/tiktok|tik tok/.test(source)) return "TikTok";
+  if (/youtube|\byt\b/.test(source)) return "YouTube";
+  if (/telegram|\btg\b/.test(source)) return "Telegram";
+  if (/twitter|\bx\.com\b/.test(source)) return "X / Twitter";
+  if (/spotify/.test(source)) return "Spotify";
+  if (/threads/.test(source)) return "Threads";
+  return "Other services";
+}
+let activeFolder = "";
+function renderFolders() {
+  const counts = new Map();
+  services.forEach(service => {
+    const folder = platformFolder(service);
+    counts.set(folder, (counts.get(folder) || 0) + 1);
+  });
+  const order = ["Instagram","Facebook","TikTok","YouTube","Telegram","X / Twitter","Spotify","Threads","Other services"];
+  const folders = [...counts.keys()].sort((a,b) => order.indexOf(a) - order.indexOf(b));
+  $("#serviceFolders").innerHTML = folders.length ? folders.map(folder =>
+    '<button type="button" class="folder-card" data-folder="' + esc(folder) + '"><span class="folder-icon">📁</span><b>' + esc(folder) + '</b><small>' + counts.get(folder) + ' services</small><span class="folder-arrow">→</span></button>'
+  ).join("") : '<div class="folder-loading">No service folders available.</div>';
+  $("#serviceFolders [data-folder]").forEach(button => button.addEventListener("click", () => openFolder(button.dataset.folder)));
+}
+function openFolder(folder) {
+  activeFolder = folder;
+  const select = $("#service");
+  const items = services.filter(service => platformFolder(service) === folder);
+  $("#serviceFolders").classList.add("hidden");
+  $("#servicePicker").classList.remove("hidden");
+  $("#serviceFolderTitle").textContent = folder + " services";
+  select.innerHTML = '<option value="">Choose a service</option>' + items.map(service =>
+    '<option value="' + esc(service.service) + '">' + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k · Min " + esc(service.min ?? 1) + "</option>"
+  ).join("");
+}
+$("#backFolders")?.addEventListener("click", () => {
+  $("#servicePicker").classList.add("hidden");
+  $("#serviceFolders").classList.remove("hidden");
+  activeFolder = "";
+  $("#service").value = "";
+  updateCharge();
+});
 async function loadServices() {
   const select = $("#service");
-  select.innerHTML = '<option value="">Loading services…</option>';
+  $("#serviceFolders").innerHTML = '<div class="folder-loading">Loading folders…</div>';
+  $("#servicePicker").classList.add("hidden");
+  $("#serviceFolders").classList.remove("hidden");
   try {
     const data = await api("/api/services");
     services = data.services || [];
-    const groups = new Map();
-    services.forEach(service => {
-      const rawCategory = String(service.category || "").trim();
-      const label = rawCategory || "Other services";
-      if (!groups.has(label)) groups.set(label, []);
-      groups.get(label).push(service);
-    });
-    const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    select.innerHTML = '<option value="">Choose a category service</option>' + sortedGroups.map(([category, items]) =>
-      '<optgroup label="' + esc(category) + '">' + items.map(service =>
-        '<option value="' + esc(service.service) + '">' + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k · Min " + esc(service.min ?? 1) + "</option>"
-      ).join("") + '</optgroup>'
-    ).join("");
+    renderFolders();
     if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
   } catch (error) {
-    select.innerHTML = '<option value="">Provider API unavailable</option>';
+    $("#serviceFolders").innerHTML = '<div class="folder-loading">Could not load folders.</div>';
     $("#serviceInfo").textContent = error.message;
   }
 }
