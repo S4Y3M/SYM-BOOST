@@ -80,30 +80,59 @@ $("#loginForm").addEventListener("submit", async event => {
 $("#logout").addEventListener("click", async () => { await api("/api/logout", { method:"POST" }); boot(); });
 $$("[data-page]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
 $$("[data-go]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.go)));
+let servicesLoadingPromise = null;
+function renderServices(list) {
+  services = Array.isArray(list) ? list : [];
+  const select = $("#service");
+  const previous = select.value;
+  const groups = new Map();
+  services.forEach(service => {
+    const label = String(service.category || "").trim() || "Other services";
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(service);
+  });
+  const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  select.innerHTML = '<option value="">Choose a category service</option>' + sortedGroups.map(([category, items]) =>
+    '<optgroup label="' + esc(category) + '">' + items.map(service =>
+      '<option value="' + esc(service.service) + '">' + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k · Min " + esc(service.min ?? 1) + "</option>"
+    ).join("") + '</optgroup>'
+  ).join("");
+  if (previous && services.some(service => String(service.service) === previous)) select.value = previous;
+  if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
+  updateCharge();
+}
 async function loadServices() {
   const select = $("#service");
-  select.innerHTML = '<option value="">Loading services…</option>';
+  const cacheKey = "symboost_services_" + currentMode;
   try {
-    const data = await api("/api/services");
-    services = data.services || [];
-    const groups = new Map();
-    services.forEach(service => {
-      const rawCategory = String(service.category || "").trim();
-      const label = rawCategory || "Other services";
-      if (!groups.has(label)) groups.set(label, []);
-      groups.get(label).push(service);
-    });
-    const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-    select.innerHTML = '<option value="">Choose a category service</option>' + sortedGroups.map(([category, items]) =>
-      '<optgroup label="' + esc(category) + '">' + items.map(service =>
-        '<option value="' + esc(service.service) + '">' + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k · Min " + esc(service.min ?? 1) + "</option>"
-      ).join("") + '</optgroup>'
-    ).join("");
-    if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
-  } catch (error) {
-    select.innerHTML = '<option value="">Provider API unavailable</option>';
-    $("#serviceInfo").textContent = error.message;
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length) renderServices(parsed);
+      else select.innerHTML = '<option value="">Loading services…</option>';
+    } else if (!services.length) {
+      select.innerHTML = '<option value="">Loading services…</option>';
+    }
+  } catch {
+    if (!services.length) select.innerHTML = '<option value="">Loading services…</option>';
   }
+  if (servicesLoadingPromise) return servicesLoadingPromise;
+  servicesLoadingPromise = (async () => {
+    try {
+      const data = await api("/api/services");
+      const fresh = data.services || [];
+      renderServices(fresh);
+      try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch {}
+    } catch (error) {
+      if (!services.length) {
+        select.innerHTML = '<option value="">Provider API unavailable</option>';
+        $("#serviceInfo").textContent = error.message;
+      }
+    } finally {
+      servicesLoadingPromise = null;
+    }
+  })();
+  return servicesLoadingPromise;
 }
 function selectedService() { return services.find(service => String(service.service) === $("#service").value); }
 function updateCharge() {
