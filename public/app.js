@@ -86,17 +86,12 @@ async function loadServices() {
   try {
     const data = await api("/api/services");
     services = data.services || [];
-    select.innerHTML = '<option value="">Select service</option>' + services.map(service =>
-      '<option value="' + esc(service.service) + '">' +
-      esc(service.service) + ' - ' + esc(service.name || "Service") +
-      ' | ৳' + Number(service.rate || 0).toFixed(4) + '/1k' +
-      ' | Min: ' + esc(service.min ?? 1) +
-      ' | Max: ' + esc(service.max ?? "—") +
-      '</option>'
+    select.innerHTML = '<option value="">Choose a service</option>' + services.map(service =>
+      '<option value="' + esc(service.service) + '">' + esc(service.category || "General") + " — " + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k</option>"
     ).join("");
-    if (!services.length) $("#serviceInfo").textContent = "No services available.";
+    if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
   } catch (error) {
-    select.innerHTML = '<option value="">Services unavailable</option>';
+    select.innerHTML = '<option value="">Provider API unavailable</option>';
     $("#serviceInfo").textContent = error.message;
   }
 }
