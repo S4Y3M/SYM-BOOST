@@ -3,3 +3,5 @@
 .mode-toggle{padding:9px 12px;font-size:10px;background:#183d31;border:1px solid #287a59;color:#7ff0b5;white-space:nowrap}.mode-toggle.api-mode{background:#3a2d19;border-color:#8a682b;color:#ffd47c}.mode-toggle:disabled{opacity:.55;cursor:wait}@media(max-width:800px){header{gap:10px;align-items:flex-start}.user{flex-wrap:wrap;justify-content:flex-end}.mode-toggle{font-size:9px;padding:8px}}
 
 
+
+.brand-logo{display:block;object-fit:contain;flex:none}.login-logo{width:88px;height:88px;margin:0 auto 2px;filter:drop-shadow(0 8px 18px #8b4dff55)}.mini-logo{width:42px;height:42px;border-radius:12px}
