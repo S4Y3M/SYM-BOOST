@@ -8,7 +8,7 @@ const Database = require("better-sqlite3");
 const path = require("path");
 
 const app = express();
-app.set("trust proxy", 1); // Trust Render proxy so secure session cookies work over HTTPS
+app.set("trust proxy", 1);
 const db = new Database(process.env.DB_PATH || "symboost.sqlite");
 db.pragma("journal_mode = WAL");
 db.exec(`
@@ -77,12 +77,16 @@ async function provider(action, data = {}) {
   return payload;
 }
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", (req, res, next) => {
   const { username, password } = req.body || {};
   if (typeof username !== "string" || typeof password !== "string") return res.status(400).json({ error: "Username and password required." });
   const u = db.prepare("SELECT * FROM users WHERE username=?").get(username.trim());
   if (!u || !bcrypt.compareSync(password, u.password_hash)) return res.status(401).json({ error: "Invalid username or password." });
-  req.session.userId = u.id; res.json({ ok: true, username: u.username });
+  req.session.userId = u.id;
+  req.session.save(err => {
+    if (err) return next(err);
+    res.json({ ok: true, username: u.username });
+  });
 });
 app.post("/api/logout", (req, res) => req.session.destroy(() => res.json({ ok: true })));
 app.get("/api/me", auth, (req, res) => res.json({ user: req.user, providerConnected: providerReady() }));
