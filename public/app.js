@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let services = [];
 async function api(url, options = {}) {
-  const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+  const response = await fetch(url, { credentials: "same-origin", ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Request failed");
   return data;
@@ -27,9 +27,10 @@ async function boot() {
     $("#login").classList.add("hidden");
     $("#app").classList.remove("hidden");
     loadOrders();
-  } catch {
+  } catch (error) {
     $("#login").classList.remove("hidden");
     $("#app").classList.add("hidden");
+    if ($("#loginError")) $("#loginError").textContent = "Login session check failed: " + error.message + ". Please try again; if this repeats, send this exact message.";
   }
 }
 $("#loginForm").addEventListener("submit", async event => {
