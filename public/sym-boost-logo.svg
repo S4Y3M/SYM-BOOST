@@ -1,14 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SYM BOOST">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
 <defs>
- <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a2ff"/><stop offset=".42" stop-color="#a72cff"/><stop offset="1" stop-color="#4b00d8"/></linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9da4b7"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <radialGradient id="space"><stop stop-color="#211044"/><stop offset="1" stop-color="#05040b"/></radialGradient>
+ <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8cff"/><stop offset=".45" stop-color="#a000ff"/><stop offset="1" stop-color="#4500b8"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c9c9e0"/><stop offset="1" stop-color="#77758e"/></linearGradient>
+ <radialGradient id="earth"><stop stop-color="#48c9ff"/><stop offset=".7" stop-color="#1546a4"/><stop offset="1" stop-color="#070d35"/></radialGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<path d="M256 22 467 112 467 310 256 390 45 310 45 112Z" fill="#090811" stroke="#5614a8" stroke-width="7"/>
-<path d="M86 139 426 139 426 163 270 163 225 209 119 209 119 242 242 242 288 288 426 288 426 316 86 316 86 291 215 291 181 258 86 258Z" fill="#10101a" stroke="url(#violet)" stroke-width="8" stroke-linejoin="round" filter="url(#glow)"/>
-<path d="M115 179h105l-38 39h-67zm282 0H277l-39 39h159z" fill="url(#violet)"/>
-<path d="M153 277h71l32 32H153zm206 0h-74l-31 32h105z" fill="url(#violet)"/>
-<path d="M72 350h368l-24 30H96z" fill="url(#violet)" opacity=".9"/>
-<text x="256" y="425" text-anchor="middle" font-family="Arial,sans-serif" font-size="57" font-weight="900" letter-spacing="5" fill="url(#silver)">SYM</text>
-<text x="256" y="480" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="900" letter-spacing="3" fill="url(#violet)">BOOST</text>
+<rect width="900" height="600" rx="48" fill="url(#space)"/>
+<g fill="#fff" opacity=".9"><circle cx="105" cy="100" r="3"/><circle cx="770" cy="100" r="4"/><circle cx="690" cy="210" r="2"/><circle cx="190" cy="220" r="3"/><circle cx="820" cy="360" r="2"/><circle cx="85" cy="390" r="2"/></g>
+<circle cx="450" cy="210" r="155" fill="url(#earth)" stroke="#7cddff" stroke-width="8" filter="url(#glow)"/>
+<path d="M330 110l55-24 45 20 10 34-35 24-5 42-46 16-34-35-31-5-5-35zm180 15 43-20 40 27-8 48-40 18-20 45-38-15 8-53-25-23zm-130 155 45-30 45 16 10 45-38 42-5 35-50-20-15-47z" fill="#51d6ad" opacity=".8"/>
+<path d="M170 300L90 190l55 18 36-60 18 112 58 44-40 16-18 78zM730 290l78-115-56 20-34-64-20 112-58 42 42 18 15 74z" fill="none" stroke="url(#purple)" stroke-width="12" filter="url(#glow)"/>
+<g transform="translate(640 45) rotate(35)">
+ <path d="M0 0Q58 40 52 140L0 190-52 140Q-58 40 0 0Z" fill="url(#metal)" stroke="#7a1aff" stroke-width="8"/>
+ <circle cy="88" r="23" fill="#080b25" stroke="#c35cff" stroke-width="9"/>
+ <path d="M-52 115l-48 60 48-10M52 115l48 60-48-10" fill="#8b24ff" stroke="#e9a4ff" stroke-width="6"/>
+ <path d="M-23 180L0 255l23-75" fill="#ff8b22" filter="url(#glow)"/>
+ <path d="M-14 180L0 235l14-55" fill="#fff3a1"/>
+</g>
+<path d="M110 340Q450 500 790 340" fill="none" stroke="#c000ff" stroke-width="9" filter="url(#glow)"/>
+<path d="M180 365l-42 45 60-8 15-37M720 365l42 45-60-8-15-37" fill="none" stroke="#9b35ff" stroke-width="9"/>
+<path d="M450 305l-30 70h30l-18 56 55-82h-34l20-44z" fill="#fff" stroke="#b500ff" stroke-width="5" filter="url(#glow)"/>
+<text x="450" y="390" text-anchor="middle" font-family="Arial,sans-serif" font-size="104" font-weight="900" letter-spacing="7" fill="url(#metal)" stroke="#160626" stroke-width="9" paint-order="stroke">SYM</text>
+<text x="450" y="485" text-anchor="middle" font-family="Arial,sans-serif" font-size="112" font-weight="900" letter-spacing="2" fill="url(#purple)" stroke="#160626" stroke-width="10" paint-order="stroke" filter="url(#glow)">BOOST</text>
+<path d="M210 510H690l-28 55H238z" fill="#10091d" stroke="#b52cff" stroke-width="7"/>
+<text x="450" y="550" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" letter-spacing="12" fill="#fff">SMM PANEL</text>
 </svg>
