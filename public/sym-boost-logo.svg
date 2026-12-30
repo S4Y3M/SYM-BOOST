@@ -18,7 +18,7 @@
  <path d="M-42 95l-38 46 38-8M42 95l38 46-38-8" fill="#7f21dc" stroke="#e4a0ff" stroke-width="5"/>
  <path d="M-12 150L0 210l12-60" fill="#ff9a39" filter="url(#glow)"/>
 </g>
-<path d="M205 245l-20-38 36 18 25-29 2 45 37 20-41 8-17 34-9-38z" fill="#d9aaff" stroke="#9b20ff" stroke-width="5"/>
+
 <text x="500" y="345" text-anchor="middle" font-family="Arial,sans-serif" font-size="126" font-weight="900" letter-spacing="1" fill="url(#silver)" stroke="#090512" stroke-width="13" paint-order="stroke">SYM</text>
 <text x="500" y="445" text-anchor="middle" font-family="Arial,sans-serif" font-size="130" font-weight="900" letter-spacing="0" fill="url(#violet)" stroke="#090512" stroke-width="13" paint-order="stroke">BOOST</text>
 <path d="M260 475H740" stroke="url(#violet)" stroke-width="5"/>
