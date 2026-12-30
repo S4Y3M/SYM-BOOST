@@ -2,9 +2,21 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let services = [];
 async function api(url, options = {}) {
-  const response = await fetch(url, { credentials: "same-origin", ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || "Request failed");
+  let response;
+  try {
+    response = await fetch(url, { credentials: "same-origin", ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+  } catch (error) {
+    throw new Error("Network error: " + (error.message || "Could not reach SYM BOOST server"));
+  }
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch {}
+  if (!response.ok) {
+    const detail = data.error || raw.slice(0, 180) || response.statusText || "No response body";
+    throw new Error("HTTP " + response.status + ": " + detail);
+  }
+  if (!raw) return {};
+  if (!Object.keys(data).length && raw.trim().startsWith("<")) throw new Error("Server returned an HTML page instead of API JSON. HTTP " + response.status);
   return data;
 }
 function esc(value) {
