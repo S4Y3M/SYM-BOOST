@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS orders (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 `);
+db.exec("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES('mode',?)").run(process.env.FREE_DEMO_MODE === "false" ? "API" : "FREE");
 
 const adminUser = process.env.ADMIN_USERNAME || "admin";
 const adminPass = process.env.ADMIN_PASSWORD || "change-this-password";
@@ -58,6 +60,14 @@ function auth(req, res, next) {
   if (!u) return res.status(401).json({ error: "Please log in first." });
   req.user = u; next();
 }
+function currentMode() { return db.prepare("SELECT value FROM settings WHERE key=?").get("mode")?.value === "API" ? "API" : "FREE"; }
+function freeDemoMode() { return currentMode() === "FREE"; }
+const demoServices = [
+  { service: "demo-instagram-followers", category: "Instagram", name: "Followers (Demo)", rate: 0, min: 1, max: 100000, demo: true },
+  { service: "demo-instagram-likes", category: "Instagram", name: "Likes (Demo)", rate: 0, min: 1, max: 100000, demo: true },
+  { service: "demo-tiktok-likes", category: "TikTok", name: "Likes (Demo)", rate: 0, min: 1, max: 100000, demo: true },
+  { service: "demo-youtube-views", category: "YouTube", name: "Views (Demo)", rate: 0, min: 1, max: 100000, demo: true }
+];
 function providerReady() {
   return !!(process.env.SMM_API_URL && process.env.SMM_API_KEY &&
     !process.env.SMM_API_URL.includes("provider.example") && !process.env.SMM_API_KEY.startsWith("replace-"));
@@ -90,8 +100,17 @@ app.post("/api/login", (req, res, next) => {
   });
 });
 app.post("/api/logout", (req, res) => req.session.destroy(() => res.json({ ok: true })));
-app.get("/api/me", auth, (req, res) => res.json({ user: req.user, providerConnected: providerReady() }));
+app.get("/api/me", auth, (req, res) => res.json({ user: req.user, providerConnected: providerReady(), mode: currentMode(), freeDemoMode: freeDemoMode() }));
+app.post("/api/mode", auth, (req, res) => {
+  if (req.user.username !== adminUser) return res.status(403).json({ error: "Only the admin can change mode." });
+  const mode = String(req.body?.mode || "").toUpperCase();
+  if (!["FREE", "API"].includes(mode)) return res.status(400).json({ error: "Choose FREE or API mode." });
+  if (mode === "API" && !providerReady()) return res.status(400).json({ error: "API mode unavailable. Configure SMM_API_URL and SMM_API_KEY first." });
+  db.prepare("UPDATE settings SET value=? WHERE key=?").run(mode, "mode");
+  res.json({ ok: true, mode });
+});
 app.get("/api/services", auth, async (req, res) => {
+  if (freeDemoMode()) return res.json({ services: demoServices, demoMode: true });
   try { const data = await provider("services"); res.json({ services: Array.isArray(data) ? data : [] }); }
   catch (e) { res.status(503).json({ error: e.message, services: [] }); }
 });
@@ -100,6 +119,15 @@ app.post("/api/orders", auth, async (req, res) => {
   if (!service || !link || !Number.isInteger(Number(quantity)) || Number(quantity) < 1)
     return res.status(400).json({ error: "Select a service, enter a valid link and quantity." });
   try {
+    if (freeDemoMode()) {
+      const item = demoServices.find(s => s.service === String(service));
+      if (!item) return res.status(400).json({ error: "Select a valid demo service." });
+      const qty = Number(quantity);
+      if (qty < item.min || qty > item.max) return res.status(400).json({ error: `Quantity must be between ${item.min} and ${item.max}.` });
+      const info = db.prepare("INSERT INTO orders(user_id,provider_order_id,service_id,service_name,link,quantity,charge,status) VALUES(?,?,?,?,?,?,?,?)")
+        .run(req.user.id, null, String(service), item.name, String(link), qty, 0, "Demo only — not delivered");
+      return res.json({ ok: true, demoMode: true, orderId: info.lastInsertRowid, providerOrderId: "DEMO", charge: 0 });
+    }
     const services = await provider("services");
     const item = Array.isArray(services) ? services.find(s => String(s.service) === String(service)) : null;
     if (!item) return res.status(400).json({ error: "Service not found at provider." });
@@ -122,7 +150,7 @@ app.post("/api/orders/:id/refresh", auth, async (req, res) => {
   const row = db.prepare("SELECT * FROM orders WHERE id=? AND user_id=?").get(req.params.id, req.user.id);
   if (!row) return res.status(404).json({ error: "Order not found." });
   try {
-    if (!row.provider_order_id) return res.json({ status: row.status });
+    if (!row.provider_order_id) return res.json({ status: row.status, demoMode: true, details: { note: "Demo orders are not sent to a provider and are not delivered." } });
     const result = await provider("status", { order: row.provider_order_id });
     const status = String(result.status || row.status);
     db.prepare("UPDATE orders SET status=? WHERE id=?").run(status, row.id);
