@@ -1,11 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b46cff"/><stop offset="1" stop-color="#6b35ff"/></linearGradient><filter id="s"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect width="128" height="128" rx="29" fill="#100b1d"/><rect x="2" y="2" width="124" height="124" rx="27" fill="none" stroke="#8d4dff" stroke-opacity=".55" stroke-width="3"/>
-<g filter="url(#s)" transform="translate(64 62) rotate(42)">
-<path d="M0-42C18-27 23-8 19 14L0 34-19 14C-23-8-18-27 0-42Z" fill="url(#g)" stroke="#e3c9ff" stroke-width="2"/>
-<circle cy="-12" r="8" fill="#160d29" stroke="#fff" stroke-width="3"/>
-<path d="M-18 7L-34 25-16 22M18 7L34 25 16 22" fill="#a45aff" stroke="#dcbcff" stroke-width="2"/>
-<path d="M-9 31L0 49 9 31Z" fill="#ffb34d"/><path d="M-5 31L0 43 5 31Z" fill="#fff0a6"/>
-</g>
-<path d="M18 103H110" stroke="#9b5cff" stroke-width="2" stroke-linecap="round" opacity=".6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="SYM BOOST">
+<defs>
+ <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f0a2ff"/><stop offset=".42" stop-color="#a72cff"/><stop offset="1" stop-color="#4b00d8"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#9da4b7"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<path d="M256 22 467 112 467 310 256 390 45 310 45 112Z" fill="#090811" stroke="#5614a8" stroke-width="7"/>
+<path d="M86 139 426 139 426 163 270 163 225 209 119 209 119 242 242 242 288 288 426 288 426 316 86 316 86 291 215 291 181 258 86 258Z" fill="#10101a" stroke="url(#violet)" stroke-width="8" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M115 179h105l-38 39h-67zm282 0H277l-39 39h159z" fill="url(#violet)"/>
+<path d="M153 277h71l32 32H153zm206 0h-74l-31 32h105z" fill="url(#violet)"/>
+<path d="M72 350h368l-24 30H96z" fill="url(#violet)" opacity=".9"/>
+<text x="256" y="425" text-anchor="middle" font-family="Arial,sans-serif" font-size="57" font-weight="900" letter-spacing="5" fill="url(#silver)">SYM</text>
+<text x="256" y="480" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="900" letter-spacing="3" fill="url(#violet)">BOOST</text>
 </svg>
