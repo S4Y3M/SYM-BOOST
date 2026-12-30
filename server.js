@@ -8,6 +8,7 @@ const Database = require("better-sqlite3");
 const path = require("path");
 
 const app = express();
+app.set("trust proxy", 1); // Trust Render proxy so secure session cookies work over HTTPS
 const db = new Database(process.env.DB_PATH || "symboost.sqlite");
 db.pragma("journal_mode = WAL");
 db.exec(`
