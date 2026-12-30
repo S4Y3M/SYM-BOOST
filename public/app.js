@@ -34,7 +34,7 @@ async function boot() {
     const data = await api("/api/me");
     $("#username").textContent = data.user.username;
     $("#apiState").textContent = data.providerConnected ? "Connected" : "Not set";
-    $("#apiHint").textContent = data.providerConnected ? "Provider credentials detected" : "Add API URL and key in hosting environment";
+    $("#apiHint").textContent = data.freeDemoMode ? "Free demo mode — no provider charge; no real delivery" : (data.providerConnected ? "Provider credentials detected" : "Add API URL and key in hosting environment");
     $("#login").classList.add("hidden");
     $("#app").classList.remove("hidden");
     loadOrders();
@@ -88,7 +88,7 @@ $("#orderForm").addEventListener("submit", async event => {
   $("#orderMessage").textContent = "Submitting order…";
   try {
     const data = await api("/api/orders", { method:"POST", body:JSON.stringify({ service:$("#service").value, link:$("#link").value, quantity:Number($("#quantity").value) }) });
-    $("#orderMessage").textContent = "Order #" + data.orderId + " submitted. Provider ID: " + data.providerOrderId;
+    $("#orderMessage").textContent = data.demoMode ? "Demo order #" + data.orderId + " saved. Free test only — no real service will be delivered." : "Order #" + data.orderId + " submitted. Provider ID: " + data.providerOrderId;
     event.target.reset();
     updateCharge();
     loadOrders();
