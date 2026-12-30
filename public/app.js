@@ -1,0 +1,102 @@
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let services = [];
+async function api(url, options = {}) {
+  const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
+}
+function showPage(name) {
+  $$(".page").forEach(section => section.classList.toggle("hidden", section.id !== name));
+  $$("#app nav button").forEach(button => button.classList.toggle("active", button.dataset.page === name));
+  $("#pageTitle").textContent = ({ dashboard:"Dashboard", neworder:"New order", orders:"Order history", funds:"Add funds", support:"Support" })[name] || "Dashboard";
+  if (name === "neworder") loadServices();
+  if (name === "orders") loadOrders();
+}
+async function boot() {
+  try {
+    const data = await api("/api/me");
+    $("#username").textContent = data.user.username;
+    $("#balance").textContent = "৳" + Number(data.user.balance).toFixed(2);
+    $("#apiState").textContent = data.providerConnected ? "Connected" : "Not set";
+    $("#apiHint").textContent = data.providerConnected ? "Provider credentials detected" : "Add API URL and key in hosting environment";
+    $("#login").classList.add("hidden");
+    $("#app").classList.remove("hidden");
+    loadOrders();
+  } catch {
+    $("#login").classList.remove("hidden");
+    $("#app").classList.add("hidden");
+  }
+}
+$("#loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  $("#loginError").textContent = "";
+  try {
+    await api("/api/login", { method:"POST", body:JSON.stringify({ username:form.get("username"), password:form.get("password") }) });
+    event.target.reset();
+    await boot();
+  } catch (error) { $("#loginError").textContent = error.message; }
+});
+$("#logout").addEventListener("click", async () => { await api("/api/logout", { method:"POST" }); boot(); });
+$$("[data-page]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.page)));
+$$("[data-go]").forEach(button => button.addEventListener("click", () => showPage(button.dataset.go)));
+async function loadServices() {
+  const select = $("#service");
+  select.innerHTML = '<option value="">Loading services…</option>';
+  try {
+    const data = await api("/api/services");
+    services = data.services || [];
+    select.innerHTML = '<option value="">Choose a service</option>' + services.map(service =>
+      '<option value="' + esc(service.service) + '">' + esc(service.category || "General") + " — " + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k</option>"
+    ).join("");
+    if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
+  } catch (error) {
+    select.innerHTML = '<option value="">Provider API unavailable</option>';
+    $("#serviceInfo").textContent = error.message;
+  }
+}
+function selectedService() { return services.find(service => String(service.service) === $("#service").value); }
+function updateCharge() {
+  const service = selectedService();
+  const quantity = Number($("#quantity").value || 0);
+  $("#charge").textContent = "৳" + (service && quantity > 0 ? quantity * Number(service.rate || 0) / 1000 : 0).toFixed(4);
+  if (service) $("#serviceInfo").textContent = "Rate: ৳" + service.rate + " per 1,000 · Min: " + service.min + " · Max: " + service.max;
+}
+$("#service").addEventListener("change", updateCharge);
+$("#quantity").addEventListener("input", updateCharge);
+$("#orderForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  $("#orderMessage").textContent = "Submitting order…";
+  try {
+    const data = await api("/api/orders", { method:"POST", body:JSON.stringify({ service:$("#service").value, link:$("#link").value, quantity:Number($("#quantity").value) }) });
+    $("#orderMessage").textContent = "Order #" + data.orderId + " submitted. Provider ID: " + data.providerOrderId;
+    event.target.reset();
+    updateCharge();
+    loadOrders();
+  } catch (error) { $("#orderMessage").textContent = error.message; }
+  finally { button.disabled = false; }
+});
+async function loadOrders() {
+  try {
+    const data = await api("/api/orders");
+    $("#totalOrders").textContent = data.orders.length;
+    $("#orderRows").innerHTML = data.orders.length ? data.orders.map(order =>
+      '<tr><td>#' + order.id + '</td><td>' + esc(order.service_name) + '</td><td><a href="' + esc(order.link) + '" target="_blank" rel="noopener">' + esc(order.link) + '</a></td><td>' + order.quantity + '</td><td>৳' + Number(order.charge).toFixed(4) + '</td><td><span class="status">' + esc(order.status) + '</span></td><td><button class="secondary" data-refresh="' + order.id + '">↻</button></td></tr>'
+    ).join("") : '<tr><td colspan="7">No orders yet.</td></tr>';
+    $$("[data-refresh]").forEach(button => button.addEventListener("click", async () => {
+      button.disabled = true;
+      try { await api("/api/orders/" + button.dataset.refresh + "/refresh", { method:"POST" }); await loadOrders(); }
+      catch (error) { alert(error.message); }
+      finally { button.disabled = false; }
+    }));
+  } catch (error) { if (error.message !== "Please log in first.") console.error(error); }
+}
+$("#refreshOrders").addEventListener("click", loadOrders);
+boot();
