@@ -124,20 +124,55 @@ $("#backFolders")?.addEventListener("click", () => {
   $("#service").value = "";
   updateCharge();
 });
-async function loadServices() {
-  const select = $("#service");
-  $("#serviceFolders").innerHTML = '<div class="folder-loading">Loading folders…</div>';
-  $("#servicePicker").classList.add("hidden");
-  $("#serviceFolders").classList.remove("hidden");
+const SERVICE_CACHE_KEY = "symboost_services_cache_v1";
+const SERVICE_CACHE_TTL = 5 * 60 * 1000;
+function readServiceCache() {
   try {
-    const data = await api("/api/services");
-    services = data.services || [];
-    renderFolders();
-    if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
-  } catch (error) {
-    $("#serviceFolders").innerHTML = '<div class="folder-loading">Could not load folders.</div>';
-    $("#serviceInfo").textContent = error.message;
+    const cached = JSON.parse(sessionStorage.getItem(SERVICE_CACHE_KEY) || "null");
+    if (cached && Array.isArray(cached.services)) {
+      services = cached.services;
+      return Date.now() - Number(cached.savedAt || 0) < SERVICE_CACHE_TTL;
+    }
+  } catch {}
+  return false;
+}
+function writeServiceCache(list) {
+  try { sessionStorage.setItem(SERVICE_CACHE_KEY, JSON.stringify({ services:list, savedAt:Date.now() })); } catch {}
+}
+let servicesRequest = null;
+async function loadServices() {
+  const picker = $("#servicePicker");
+  if (services.length) {
+    if (picker.classList.contains("hidden")) renderFolders();
+    $("#serviceFolders").classList.remove("hidden");
+    return;
   }
+  const cacheFresh = readServiceCache();
+  if (services.length) {
+    renderFolders();
+    $("#servicePicker").classList.add("hidden");
+    $("#serviceFolders").classList.remove("hidden");
+    if (cacheFresh) return;
+  } else {
+    $("#serviceFolders").innerHTML = '<div class="folder-loading">Loading folders…</div>';
+  }
+  if (servicesRequest) return servicesRequest;
+  servicesRequest = (async () => {
+    try {
+      const data = await api("/api/services");
+      const latest = data.services || [];
+      services = latest;
+      writeServiceCache(latest);
+      if (picker.classList.contains("hidden")) renderFolders();
+      if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
+    } catch (error) {
+      if (!services.length) {
+        $("#serviceFolders").innerHTML = '<div class="folder-loading">Could not load folders.</div>';
+        $("#serviceInfo").textContent = error.message;
+      }
+    } finally { servicesRequest = null; }
+  })();
+  return servicesRequest;
 }
 function selectedService() { return services.find(service => String(service.service) === $("#service").value); }
 function updateCharge() {
