@@ -5,7 +5,7 @@
   "description": "SYM BOOST SMM dashboard with server-side provider API integration",
   "main": "server.js",
   "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
-  "engines": { "node": ">=20" },
+  "engines": { "node": "22.x" },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
     "dotenv": "^16.4.7",
