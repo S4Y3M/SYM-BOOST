@@ -1,6 +1,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 let services = [];
+let currentMode = "FREE";
 async function api(url, options = {}) {
   let response;
   try {
@@ -22,6 +23,27 @@ async function api(url, options = {}) {
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
 }
+function updateModeUI(providerConnected) {
+  const btn = $("#modeToggle");
+  if (!btn) return;
+  btn.textContent = currentMode === "FREE" ? "FREE MODE · Switch to API" : "API MODE · Switch to FREE";
+  btn.classList.toggle("api-mode", currentMode === "API");
+  $("#apiHint").textContent = currentMode === "FREE" ? "Free demo only — no real delivery" : (providerConnected ? "Connected · provider balance required for real orders" : "API not configured — switch to FREE or add provider credentials");
+  $("#apiState").textContent = currentMode === "FREE" ? "FREE MODE" : "API MODE";
+}
+$("#modeToggle")?.addEventListener("click", async () => {
+  const nextMode = currentMode === "FREE" ? "API" : "FREE";
+  if (nextMode === "API" && !confirm("API Mode uses your provider account. Real orders may cost money. Continue?")) return;
+  const btn = $("#modeToggle"); btn.disabled = true;
+  try {
+    const data = await api("/api/mode", { method:"POST", body:JSON.stringify({ mode:nextMode }) });
+    currentMode = data.mode;
+    updateModeUI(true);
+    if (!$("#neworder").classList.contains("hidden")) loadServices();
+    alert("SYM BOOST switched to " + currentMode + " MODE.");
+  } catch (error) { alert(error.message); }
+  finally { btn.disabled = false; }
+});
 function showPage(name) {
   $$(".page").forEach(section => section.classList.toggle("hidden", section.id !== name));
   $$("#app nav button").forEach(button => button.classList.toggle("active", button.dataset.page === name));
@@ -34,7 +56,8 @@ async function boot() {
     const data = await api("/api/me");
     $("#username").textContent = data.user.username;
     $("#apiState").textContent = data.providerConnected ? "Connected" : "Not set";
-    $("#apiHint").textContent = data.providerConnected ? "Provider credentials detected" : "Add API URL and key in hosting environment";
+    currentMode = data.mode || (data.freeDemoMode ? "FREE" : "API");
+    updateModeUI(data.providerConnected);
     $("#login").classList.add("hidden");
     $("#app").classList.remove("hidden");
     loadOrders();
@@ -88,7 +111,7 @@ $("#orderForm").addEventListener("submit", async event => {
   $("#orderMessage").textContent = "Submitting order…";
   try {
     const data = await api("/api/orders", { method:"POST", body:JSON.stringify({ service:$("#service").value, link:$("#link").value, quantity:Number($("#quantity").value) }) });
-    $("#orderMessage").textContent = "Order #" + data.orderId + " submitted. Provider ID: " + data.providerOrderId;
+    $("#orderMessage").textContent = data.demoMode ? "Demo order #" + data.orderId + " saved. Free test only — no real service will be delivered." : "Order #" + data.orderId + " submitted. Provider ID: " + data.providerOrderId;
     event.target.reset();
     updateCharge();
     loadOrders();
