@@ -86,8 +86,18 @@ async function loadServices() {
   try {
     const data = await api("/api/services");
     services = data.services || [];
-    select.innerHTML = '<option value="">Choose a service</option>' + services.map(service =>
-      '<option value="' + esc(service.service) + '">' + esc(service.category || "General") + " — " + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k</option>"
+    const groups = new Map();
+    services.forEach(service => {
+      const rawCategory = String(service.category || "").trim();
+      const label = rawCategory || "Other services";
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(service);
+    });
+    const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    select.innerHTML = '<option value="">Choose a category service</option>' + sortedGroups.map(([category, items]) =>
+      '<optgroup label="' + esc(category) + '">' + items.map(service =>
+        '<option value="' + esc(service.service) + '">' + esc(service.name || "Service") + " · ৳" + Number(service.rate || 0).toFixed(4) + "/1k · Min " + esc(service.min ?? 1) + "</option>"
+      ).join("") + '</optgroup>'
     ).join("");
     if (!services.length) $("#serviceInfo").textContent = "No services returned. Check your provider API configuration.";
   } catch (error) {
