@@ -33,7 +33,6 @@ async function boot() {
   try {
     const data = await api("/api/me");
     $("#username").textContent = data.user.username;
-    $("#balance").textContent = "৳" + Number(data.user.balance).toFixed(2);
     $("#apiState").textContent = data.providerConnected ? "Connected" : "Not set";
     $("#apiHint").textContent = data.providerConnected ? "Provider credentials detected" : "Add API URL and key in hosting environment";
     $("#login").classList.add("hidden");
